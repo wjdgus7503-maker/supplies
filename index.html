@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F8FAFC">
+<meta name="format-detection" content="telephone=no">
+<title>비품·소모품 확인</title>
+<meta name="description" content="비품·소모품 신청서(응답) 확인 — 미확인 요청 확인 체크">
+<link rel="manifest" href="./manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="비품확인">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+  :root {
+    --bg: #F8FAFC;
+    --outer-bg: #EEF2F7;
+    --ink: #0F172A;
+    --ink-2: #1E293B;
+    --muted: #64748B;
+    --muted-2: #94A3B8;
+    --line: #E2E8F0;
+    --line-2: #CBD5E1;
+    --card: #FFFFFF;
+    --green: #16A34A;
+    --green-dark: #15803D;
+    --green-soft: #F0FDF4;
+    --green-badge: #DCFCE7;
+    --green-ink: #166534;
+    --orange-soft: #FFF7ED;
+    --orange-ink: #C2410C;
+    --orange-dot: #F97316;
+    --orange-border: #FED7AA;
+    --indigo-soft: #EEF2FF;
+    --indigo-ink: #3730A3;
+    --violet-bg: #F5F3FF;
+    --violet-border: #DDD6FE;
+    --violet-ink: #7C3AED;
+    --dark: #1E293B;
+    --dark-tile: #334155;
+    --sky: #38BDF8;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard",
+                 "Noto Sans KR", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  button, select { font-family: inherit; }
+  button { touch-action: manipulation; }
+  .hidden { display: none !important; }
+
+  @media (min-width: 560px) {
+    body { background: var(--outer-bg); }
+  }
+
+  .app {
+    max-width: 500px;
+    margin: 0 auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 18px 16px calc(28px + env(safe-area-inset-bottom));
+    padding-top: calc(18px + env(safe-area-inset-top));
+    background: var(--bg);
+    position: relative;
+  }
+  @media (min-width: 560px) {
+    .app {
+      margin: 22px auto 30px;
+      min-height: 0;
+      border-radius: 28px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+      padding-top: 24px;
+    }
+  }
+
+  /* ── 헤더 ─────────────────────────────── */
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .app-header h1 {
+    margin: 0;
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: -0.6px;
+    color: var(--ink);
+    line-height: 1.2;
+    word-break: keep-all;
+  }
+
+  /* ── 배지 ─────────────────────────────── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 13px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .badge .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    flex: none;
+  }
+  .badge-live { background: var(--green-badge); color: var(--green-ink); font-size: 14px; padding: 8px 13px; }
+  .badge-live .dot { background: var(--green); animation: livePulse 2.4s ease-in-out infinite; }
+  .badge-live.is-offline { background: #E2E8F0; color: var(--muted); }
+  .badge-live.is-offline .dot { background: #94A3B8; animation: none; }
+  @keyframes livePulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.35); }
+    50% { box-shadow: 0 0 0 5px rgba(22, 163, 74, 0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .badge-live .dot { animation: none; }
+    .spinner { animation-duration: 2s; }
+  }
+  .badge-pending { background: var(--orange-soft); color: var(--orange-ink); font-size: 14px; padding: 8px 13px; }
+  .badge-pending .dot { background: var(--orange-dot); }
+  .badge-done { background: var(--green-soft); color: var(--green-dark); font-size: 14px; padding: 8px 13px; }
+  .badge-done .dot { background: #22C55E; }
+  .badge-wait { background: var(--orange-soft); color: var(--orange-ink); padding: 7px 11px; margin-top: 3px; }
+  .badge-wait .dot { background: var(--orange-dot); }
+  .badge-ok { background: var(--green-badge); color: var(--green-dark); padding: 7px 11px; margin-top: 3px; }
+  .badge-ok .dot { background: #22C55E; }
+
+  /* ── 요약 배지 + 새로고침 ─────────────── */
+  .summary-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .refresh-btn {
+    margin-left: auto;
+    min-height: 44px;
+    min-width: 48px;
+    padding: 0 13px;
+    border-radius: 13px;
+    border: 1.5px solid var(--line);
+    background: var(--card);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .refresh-btn:active { transform: scale(0.97); }
+  .refresh-btn:disabled { opacity: 0.55; cursor: default; }
+  .refresh-btn.is-loading { opacity: 0.5; }
+
+  /* ── 세그먼트 탭 ───────────────────────── */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    background: var(--line);
+    border-radius: 16px;
+    padding: 4px;
+    margin-bottom: 12px;
+  }
+  .tab {
+    border: 0;
+    background: transparent;
+    border-radius: 12px;
+    min-height: 44px;
+    padding: 0 4px;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .tab.active {
+    background: #FFFFFF;
+    color: var(--ink);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+  }
+
+  /* ── 필터 ─────────────────────────────── */
+  .filters {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .select-wrap { position: relative; }
+  .select-wrap select {
+    appearance: none;
+    -webkit-appearance: none;
+    height: 44px;
+    padding: 0 34px 0 13px;
+    border-radius: 12px;
+    border: 1.5px solid var(--line-2);
+    background: var(--card);
+    color: var(--ink-2);
+    font-size: 16px; /* iOS Safari 자동 확대 방지 */
+    font-weight: 600;
+    cursor: pointer;
+    max-width: 100%;
+  }
+  #monthFilter { min-width: 112px; }
+  #deptFilter { min-width: 142px; }
+  .select-wrap select:focus-visible { outline: 2px solid #93C5FD; outline-offset: 1px; }
+  .select-wrap select:disabled { opacity: 0.55; }
+  .select-wrap .caret {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  /* ── 월별 품목 합계 (다크 카드) ────────── */
+  .summary-card {
+    background: var(--dark);
+    color: #F8FAFC;
+    border-radius: 22px;
+    padding: 18px 16px 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.16);
+  }
+  .summary-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .summary-title {
+    font-size: 15.5px;
+    font-weight: 800;
+    letter-spacing: -0.2px;
+    line-height: 1.35;
+    word-break: keep-all;
+  }
+  .summary-auto {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted-2);
+    white-space: nowrap;
+    flex: none;
+  }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .summary-grid.is-empty { display: block; }
+  .summary-empty {
+    font-size: 13px;
+    color: var(--muted-2);
+    padding: 2px 2px 4px;
+    line-height: 1.5;
+  }
+  .sum-tile {
+    background: var(--dark-tile);
+    border-radius: 13px;
+    padding: 11px 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+  }
+  .sum-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #CBD5E1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sum-value {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--sky);
+    line-height: 1;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .sum-value-etc { font-size: 14px; }
+
+  /* ── 카드 목록 ─────────────────────────── */
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .card {
+    border-radius: 22px;
+    padding: 18px 16px 16px;
+    background: var(--card);
+  }
+  .card-pending {
+    border: 2px solid var(--orange-border);
+    box-shadow: 0 8px 20px rgba(249, 115, 22, 0.08);
+  }
+  .card-done {
+    background: var(--violet-bg);
+    border: 2px solid var(--violet-border);
+  }
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .who {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .name {
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+    color: var(--ink);
+    line-height: 1.25;
+    word-break: break-word;
+  }
+  .dept {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    word-break: break-word;
+  }
+  .time {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .card-pending .time { margin-bottom: 0; }
+  .card-done .time { margin-bottom: 12px; }
+  .divider {
+    height: 1px;
+    background: #F1F5F9;
+    margin: 13px 0 12px;
+  }
+  .items-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .items-none {
+    font-size: 13px;
+    color: var(--muted-2);
+    margin-top: 10px;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 13px;
+    border-radius: 999px;
+    font-size: 14.5px;
+    font-weight: 700;
+    line-height: 1.15;
+    word-break: keep-all;
+  }
+  .chip-blue { background: var(--indigo-soft); color: var(--indigo-ink); }
+  .chip-white { background: #FFFFFF; color: var(--ink-2); }
+  .chip-strip {
+    display: inline-block;
+    max-width: 100%;
+    background: #FFFFFF;
+    color: var(--ink-2);
+    border-radius: 16px;
+    padding: 10px 14px;
+    font-size: 14.5px;
+    font-weight: 700;
+    line-height: 1.5;
+    word-break: keep-all;
+  }
+  .other-box {
+    margin-top: 10px;
+    background: #FEFCE8;
+    border: 1px solid #FDE68A;
+    border-radius: 13px;
+    padding: 10px 12px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #713F12;
+    word-break: break-word;
+  }
+  .other-label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #A16207;
+    margin-bottom: 2px;
+  }
+  .btn-confirm {
+    width: 100%;
+    min-height: 52px;
+    margin-top: 14px;
+    border: 0;
+    border-radius: 15px;
+    background: var(--green);
+    color: #FFFFFF;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.2px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(22, 163, 74, 0.25);
+  }
+  .btn-confirm:hover { background: var(--green-dark); }
+  .btn-confirm:active { transform: translateY(1px); background: var(--green-dark); }
+  .btn-confirm:disabled { opacity: 0.65; cursor: default; transform: none; }
+  .done-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .sync-note {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--violet-ink);
+  }
+  .btn-undo {
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 14px;
+    border: 1.5px solid var(--violet-border);
+    background: #FFFFFF;
+    color: var(--ink-2);
+    font-size: 14.5px;
+    font-weight: 800;
+    cursor: pointer;
+    flex: none;
+  }
+  .btn-undo:active { background: var(--violet-bg); }
+  .btn-undo:disabled { opacity: 0.6; cursor: default; }
+
+  /* ── 빈 상태 / 로딩 / 오류 ─────────────── */
+  .empty {
+    text-align: center;
+    padding: 34px 18px;
+    background: var(--card);
+    border: 1.5px dashed var(--line);
+    border-radius: 20px;
+    color: var(--muted);
+  }
+  .empty-badge {
+    width: 46px;
+    height: 46px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    background: var(--green-badge);
+    color: var(--green-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 21px;
+    font-weight: 800;
+  }
+  .empty-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ink-2);
+    margin-bottom: 6px;
+  }
+  .empty-desc {
+    margin: 0 0 14px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--muted);
+    word-break: keep-all;
+  }
+  .empty-desc:last-child { margin-bottom: 0; }
+  .empty-desc b { color: var(--ink-2); }
+  .btn-ghost {
+    min-height: 46px;
+    padding: 0 18px;
+    border-radius: 14px;
+    border: 1.5px solid var(--line-2);
+    background: #FFFFFF;
+    color: var(--ink-2);
+    font-size: 14.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn-ghost:active { background: #F1F5F9; }
+
+  .loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 38px 0;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .spinner {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2.5px solid var(--line-2);
+    border-top-color: var(--green);
+    animation: spin 0.8s linear infinite;
+    display: inline-block;
+    flex: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── 미리보기 안내 ─────────────────────── */
+  .notice {
+    background: #FEF3C7;
+    border: 1.5px solid #FDE68A;
+    color: #78350F;
+    border-radius: 16px;
+    padding: 14px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    margin-bottom: 14px;
+    word-break: keep-all;
+  }
+  .notice strong {
+    display: block;
+    font-size: 14.5px;
+    margin-bottom: 2px;
+    color: #713F12;
+  }
+
+  /* ── 하단 안내 ─────────────────────────── */
+  .footnote {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted-2);
+    margin: 18px 0 0;
+    line-height: 1.5;
+    word-break: keep-all;
+  }
+
+  /* ── 토스트 ───────────────────────────── */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 16px);
+    max-width: min(92vw, 460px);
+    width: max-content;
+    background: var(--ink);
+    color: #F8FAFC;
+    padding: 12px 16px;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: center;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.3);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 50;
+    word-break: keep-all;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.success { background: #166534; }
+  .toast.error { background: #B91C1C; }
+
+  /* ── 좁은 화면 보정 ────────────────────── */
+  @media (max-width: 370px) {
+    .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .name { font-size: 19px; }
+    .chip { font-size: 14px; padding: 8px 11px; }
+    .chip-strip { font-size: 14px; }
+    #deptFilter { min-width: 126px; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <header class="app-header">
+    <h1>비품·소모품 확인</h1>
+    <span class="badge badge-live" id="liveBadge"><i class="dot"></i>실시간</span>
+  </header>
+
+  <div id="localNotice" class="notice hidden" role="alert">
+    <strong>미리보기 화면입니다</strong>
+    이 파일은 구글 시트의 Apps Script 웹앱 주소로 열어야 시트 데이터를 불러옵니다. 설치 가이드를 참고해 배포해 주세요.
+  </div>
+
+  <section class="summary-row" aria-label="요약">
+    <span class="badge badge-pending"><i class="dot"></i>미확인 <span id="badgePending">0</span>건</span>
+    <span class="badge badge-done"><i class="dot"></i><span id="badgeDoneMonth">-</span> 완료 <span id="badgeDone">0</span>건</span>
+    <button type="button" class="refresh-btn" id="refreshBtn" aria-label="시트에서 다시 불러오기">새로</button>
+  </section>
+
+  <nav class="tabs" role="group" aria-label="상태 선택">
+    <button type="button" class="tab active" data-tab="pending" aria-pressed="true">미확인 (<span id="tabPending">0</span>)</button>
+    <button type="button" class="tab" data-tab="done" aria-pressed="false">완료 (<span id="tabDone">0</span>)</button>
+    <button type="button" class="tab" data-tab="all" aria-pressed="false">전체 (<span id="tabAll">0</span>)</button>
+  </nav>
+
+  <div class="filters">
+    <div class="select-wrap">
+      <select id="monthFilter" aria-label="월 선택"></select>
+      <span class="caret" aria-hidden="true">▼</span>
+    </div>
+    <div class="select-wrap">
+      <select id="deptFilter" aria-label="부서 선택"></select>
+      <span class="caret" aria-hidden="true">▼</span>
+    </div>
+  </div>
+
+  <section class="summary-card hidden" id="summaryCard" aria-label="월별 품목 합계">
+    <div class="summary-head">
+      <span class="summary-title" id="summaryTitle">신청 품목 합계</span>
+      <span class="summary-auto">자동 집계</span>
+    </div>
+    <div class="summary-grid" id="summaryGrid"></div>
+  </section>
+
+  <main id="list" class="list" aria-live="polite"></main>
+
+  <p class="footnote">빈 줄(타임스탬프·이름 없음)은 자동 제외 · 시트와 양방향 연동 · 기존 서식 변경 없음</p>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ── 서버 주소 ─────────────────────────
+     Apps Script 웹앱(비품확인_Code_API.gs) 배포 주소.
+     읽기 GET  ?action=getRequests · 쓰기 POST { action: 'setChecked', rowNum, checked } */
+  var API_URL = 'https://script.google.com/macros/s/AKfycbyhQdov9qWi0gaSZDt9gV2Z6ntD4yvWXvx9bhvEJi9hvvnQNGferOAgIIDrtE4Nrjng/exec';
+
+  /* 월별 합계 카드에 표시할 품목 (서버 ITEM_DEFS의 key와 일치) */
+  var SUMMARY_ITEMS = [
+    { key: 'towel',  label: '핸드타올' },
+    { key: 'cup',    label: '종이컵' },
+    { key: 'toilet', label: '휴지' },
+    { key: 'coffee', label: '커피' },
+    { key: 'pen',    label: '볼펜(갑)' },
+    { key: 'tape',   label: '테이프' },
+    { key: 'wet',    label: '물티슈' }
+  ];
+
+  var state = {
+    apiReady: false,
+    loaded: false,
+    loading: false,
+    loadError: '',
+    requests: [],
+    filters: { months: [], depts: [] },
+    yearByMonth: {},   /* 월별 가장 최근 응답의 연도 (예: '12월' -> '2026') */
+    latestMonth: '',
+    month: 'ALL',
+    dept: 'ALL',
+    tab: 'pending',
+    busy: {},
+    lastLoadedAt: 0
+  };
+
+  var els = {};
+  var toastTimer = null;
+
+  /* ── 유틸 ─────────────────────────────── */
+
+  function byId(id) { return document.getElementById(id); }
+
+  function apiReady() {
+    return typeof API_URL === 'string' && API_URL.indexOf('http') === 0;
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  /* "2026. 12. 28 오전 7:53:27" → "2026.12.28 오전 7:53" */
+  function formatTimestamp(value) {
+    var s = String(value == null ? '' : value).trim();
+    if (!s) return '';
+    s = s.replace(/\s*\.\s*/g, '.');
+    s = s.replace(/(\d{1,2}:\d{2}):\d{2}/, '$1');
+    s = s.replace(/\s+/g, ' ');
+    return s;
+  }
+
+  /* "2", "2개", "1묶음" → 앞자리 숫자만 안전하게 합산용으로 변환. 숫자가 없으면 0 */
+  function parseQty(text) {
+    var m = String(text == null ? '' : text).match(/\d+(?:\.\d+)?/);
+    if (!m) return 0;
+    var n = parseFloat(m[0]);
+    return isFinite(n) ? n : 0;
+  }
+
+  function formatNumber(n) {
+    if (Math.round(n) === n) return String(n);
+    return String(Math.round(n * 100) / 100);
+  }
+
+  function closestData(node, attr) {
+    var el = node;
+    while (el && el !== document) {
+      if (el.getAttribute && el.getAttribute(attr) !== null) return el;
+      el = el.parentNode;
+    }
+    return null;
+  }
+
+  function findRequest(rowNum) {
+    for (var i = 0; i < state.requests.length; i++) {
+      if (state.requests[i].rowNum === rowNum) return state.requests[i];
+    }
+    return null;
+  }
+
+  function anyBusy() {
+    for (var k in state.busy) {
+      if (Object.prototype.hasOwnProperty.call(state.busy, k)) return true;
+    }
+    return false;
+  }
+
+  function showToast(message, type) {
+    if (!els.toast) return;
+    els.toast.textContent = message;
+    els.toast.className = 'toast show' + (type === 'error' ? ' error' : (type === 'success' ? ' success' : ''));
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      els.toast.className = 'toast';
+    }, 2800);
+  }
+
+  /* ── 서버 통신 (Apps Script JSON API) ─────
+     GitHub Pages(github.io)에서 Apps Script 웹앱 주소로 직접 호출합니다.
+     - 읽기: GET  API_URL?action=getRequests  (fetch 실패 시 JSONP 로 한 번 더 시도)
+     - 쓰기: POST API_URL { action: 'setChecked', rowNum, checked }
+             CORS 사전요청(preflight)을 피하려고 Content-Type 을 text/plain 으로 보냅니다. */
+
+  function jsonpGet(url) {
+    return new Promise(function (resolve, reject) {
+      var cb = '__supplies_cb_' + Math.random().toString(36).slice(2);
+      var s = document.createElement('script');
+      var done = false;
+      var timer = setTimeout(function () {
+        cleanup();
+        reject(new Error('서버 응답 시간이 초과되었습니다.'));
+      }, 25000);
+      function cleanup() {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+        if (s.parentNode) s.parentNode.removeChild(s);
+      }
+      window[cb] = function (data) { cleanup(); resolve(data); };
+      s.onerror = function () {
+        cleanup();
+        reject(new Error('서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.'));
+      };
+      s.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'callback=' + encodeURIComponent(cb);
+      document.body.appendChild(s);
+    });
+  }
+
+  function fetchWithTimeout(url, options, ms) {
+    var opts = options || {};
+    if (typeof AbortController === 'undefined') return fetch(url, opts);
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, ms || 25000);
+    opts.signal = ctrl.signal;
+    return fetch(url, opts).then(function (res) {
+      clearTimeout(timer);
+      return res;
+    }, function (err) {
+      clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  function apiGet(action) {
+    var url = API_URL + (API_URL.indexOf('?') >= 0 ? '&' : '?') + 'action=' + encodeURIComponent(action);
+    return fetchWithTimeout(url, { method: 'GET', redirect: 'follow', cache: 'no-store' }, 25000)
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .catch(function () { return jsonpGet(url); });
+  }
+
+  function apiPost(payload) {
+    return fetchWithTimeout(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+      redirect: 'follow'
+    }, 25000).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
+  /* ── 데이터 불러오기 ──────────────────── */
+
+  function loadRequests(mode) {
+    if (!state.apiReady || state.loading) return;
+    if (anyBusy()) {
+      if (mode === 'manual') showToast('처리 중입니다. 잠시 후 다시 불러와 주세요.', 'default');
+      return;
+    }
+    state.loading = true;
+    if (els.refreshBtn) {
+      els.refreshBtn.disabled = true;
+      els.refreshBtn.classList.add('is-loading');
+    }
+    if (!state.loaded) render();
+
+    apiGet('getRequests')
+      .then(function (res) {
+        state.loading = false;
+        els.refreshBtn.disabled = false;
+        els.refreshBtn.classList.remove('is-loading');
+
+        if (!res || res.ok !== true) {
+          var message = (res && res.error) ? res.error : '데이터를 불러오지 못했습니다.';
+          state.loadError = message;
+          if (state.loaded) {
+            showToast('새로고침 실패: ' + message, 'error');
+          }
+          render();
+          return;
+        }
+
+        state.loadError = '';
+        state.lastLoadedAt = Date.now();
+        applyData(res);
+        render();
+        if (mode === 'manual') showToast('시트에서 최신 내용을 불러왔습니다.', 'success');
+      })
+      .catch(function (err) {
+        state.loading = false;
+        els.refreshBtn.disabled = false;
+        els.refreshBtn.classList.remove('is-loading');
+        var message = (err && err.message) ? err.message : '네트워크 오류가 발생했습니다.';
+        state.loadError = message;
+        if (state.loaded) showToast('새로고침 실패: ' + message, 'error');
+        render();
+      });
+  }
+
+  function applyData(res) {
+    state.requests = res.requests || [];
+    state.filters = res.filters || { months: [], depts: [] };
+    state.latestMonth = res.latestMonth || '';
+
+    /* 응답은 최신 행이 위로 오도록 정렬돼 있으므로,
+       각 월에서 처음 만나는 응답의 연도가 그 달의 가장 최근 연도입니다.
+       (시트의 '월' 열에 연도가 없어 2025년 12월·2026년 12월이 섞이는 것을 막음) */
+    var yearByMonth = {};
+    for (var yi = 0; yi < state.requests.length; yi++) {
+      var yr = state.requests[yi];
+      if (yr.month && !Object.prototype.hasOwnProperty.call(yearByMonth, yr.month)) {
+        yearByMonth[yr.month] = yr.year || '';
+      }
+    }
+    state.yearByMonth = yearByMonth;
+
+    var months = state.filters.months || [];
+    var depts = state.filters.depts || [];
+
+    if (!state.loaded) {
+      /* 첫 화면: 데이터가 있는 가장 최신 월, 전체 부서, 미확인 탭 */
+      state.month = state.latestMonth || 'ALL';
+      state.dept = 'ALL';
+      state.tab = 'pending';
+    } else {
+      if (state.month !== 'ALL' && months.indexOf(state.month) === -1) {
+        state.month = state.latestMonth || 'ALL';
+      }
+      if (state.dept !== 'ALL' && depts.indexOf(state.dept) === -1) {
+        state.dept = 'ALL';
+      }
+    }
+
+    rebuildSelect(els.monthFilter, '전체 월', 'ALL', months, state.month);
+    rebuildSelect(els.deptFilter, '전체 부서', 'ALL', depts, state.dept);
+
+    /* 실제로 선택된 값으로 상태를 맞춤 */
+    state.month = els.monthFilter.value || 'ALL';
+    state.dept = els.deptFilter.value || 'ALL';
+
+    state.loaded = true;
+  }
+
+  function rebuildSelect(selectEl, allLabel, allValue, options, current) {
+    if (!selectEl) return;
+    selectEl.innerHTML = '';
+    var allOpt = document.createElement('option');
+    allOpt.value = allValue;
+    allOpt.textContent = allLabel;
+    selectEl.appendChild(allOpt);
+
+    for (var i = 0; i < options.length; i++) {
+      var opt = document.createElement('option');
+      opt.value = options[i];
+      opt.textContent = options[i];
+      selectEl.appendChild(opt);
+    }
+    selectEl.value = current;
+    if (selectEl.value !== current) selectEl.value = allValue;
+  }
+
+  /* ── 화면 그리기 ──────────────────────── */
+
+  function getFiltered() {
+    var out = [];
+    for (var i = 0; i < state.requests.length; i++) {
+      var r = state.requests[i];
+      if (state.month !== 'ALL') {
+        if (r.month !== state.month) continue;
+        /* 선택한 월은 그 달의 가장 최근 연도 데이터만 표시 (예: 2026년 12월) */
+        var latestYear = state.yearByMonth[state.month] || '';
+        if (latestYear && r.year !== latestYear) continue;
+      }
+      if (state.dept !== 'ALL' && r.dept !== state.dept) continue;
+      out.push(r);
+    }
+    return out;
+  }
+
+  function render() {
+    if (!state.apiReady) {
+      renderOffline();
+      return;
+    }
+
+    var filtered = getFiltered();
+    var pending = [];
+    var done = [];
+    for (var i = 0; i < filtered.length; i++) {
+      if (filtered[i].checked) done.push(filtered[i]);
+      else pending.push(filtered[i]);
+    }
+    var pCount = pending.length;
+    var dCount = done.length;
+    var aCount = filtered.length;
+
+    /* 요약 배지 */
+    els.badgePending.textContent = String(pCount);
+    els.badgeDoneMonth.textContent = state.month === 'ALL' ? '전체 월' : (state.month || '전체 월');
+    els.badgeDone.textContent = String(dCount);
+
+    /* 탭 숫자 + 활성 표시 */
+    els.tabPending.textContent = String(pCount);
+    els.tabDone.textContent = String(dCount);
+    els.tabAll.textContent = String(aCount);
+    var tabBtns = els.tabs.querySelectorAll('[data-tab]');
+    for (var t = 0; t < tabBtns.length; t++) {
+      var isActive = tabBtns[t].getAttribute('data-tab') === state.tab;
+      if (isActive) tabBtns[t].classList.add('active');
+      else tabBtns[t].classList.remove('active');
+      tabBtns[t].setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    }
+
+    /* 아직 첫 데이터를 못 불러온 경우 */
+    if (!state.loaded) {
+      els.summaryCard.classList.add('hidden');
+      if (state.loading) {
+        els.list.innerHTML = '<div class="loading"><span class="spinner" aria-hidden="true"></span>시트에서 불러오는 중…</div>';
+      } else if (state.loadError) {
+        els.list.innerHTML = errorHTML(state.loadError);
+      } else {
+        els.list.innerHTML = '';
+      }
+      return;
+    }
+
+    renderSummary(filtered);
+
+    var rows;
+    if (state.tab === 'pending') rows = pending;
+    else if (state.tab === 'done') rows = done;
+    else rows = filtered;
+
+    if (!rows.length) {
+      els.list.innerHTML = emptyHTML(state.tab, aCount);
+      return;
+    }
+
+    var html = [];
+    for (var j = 0; j < rows.length; j++) html.push(cardHTML(rows[j]));
+    els.list.innerHTML = html.join('');
+  }
+
+  function renderOffline() {
+    els.localNotice.classList.remove('hidden');
+    els.liveBadge.classList.add('is-offline');
+    els.refreshBtn.disabled = true;
+    els.monthFilter.disabled = true;
+    els.deptFilter.disabled = true;
+    els.summaryCard.classList.add('hidden');
+    els.badgePending.textContent = '0';
+    els.badgeDoneMonth.textContent = '-';
+    els.badgeDone.textContent = '0';
+    els.tabPending.textContent = '0';
+    els.tabDone.textContent = '0';
+    els.tabAll.textContent = '0';
+    els.list.innerHTML = emptyHTML('preview', 0);
+  }
+
+  function renderSummary(rows) {
+    els.summaryCard.classList.remove('hidden');
+
+    var monthLabel = state.month === 'ALL' ? '전체 월' : state.month;
+    var yearPrefix = '';
+    if (state.month !== 'ALL' && state.yearByMonth[state.month]) {
+      yearPrefix = state.yearByMonth[state.month] + '년 ';
+    }
+    var title = yearPrefix + monthLabel + (state.dept === 'ALL' ? '' : ' · ' + state.dept) +
+      ' 신청 품목 합계 (' + rows.length + '건)';
+    els.summaryTitle.textContent = title;
+
+    var totals = {};
+    var otherCount = 0;
+    var s, r, k;
+    for (s = 0; s < SUMMARY_ITEMS.length; s++) totals[SUMMARY_ITEMS[s].key] = 0;
+
+    for (r = 0; r < rows.length; r++) {
+      var req = rows[r];
+      if (req.other) otherCount++;
+      var items = req.items || [];
+      for (k = 0; k < items.length; k++) {
+        var key = items[k].key;
+        if (Object.prototype.hasOwnProperty.call(totals, key)) {
+          totals[key] += parseQty(items[k].qty);
+        }
+      }
+    }
+
+    var tiles = [];
+    for (s = 0; s < SUMMARY_ITEMS.length; s++) {
+      var def = SUMMARY_ITEMS[s];
+      var val = totals[def.key];
+      if (!val) continue; /* 0인 항목은 숨김 */
+      tiles.push(
+        '<div class="sum-tile"><span class="sum-label">' + escapeHtml(def.label) +
+        '</span><span class="sum-value">' + escapeHtml(formatNumber(val)) + '</span></div>'
+      );
+    }
+    if (otherCount > 0) {
+      tiles.push(
+        '<div class="sum-tile"><span class="sum-label">그 외</span>' +
+        '<span class="sum-value sum-value-etc">' + escapeHtml(String(otherCount)) + '건</span></div>'
+      );
+    }
+
+    if (!tiles.length) {
+      els.summaryGrid.classList.add('is-empty');
+      els.summaryGrid.innerHTML = '<div class="summary-empty">선택한 조건에 집계할 품목이 없습니다.</div>';
+    } else {
+      els.summaryGrid.classList.remove('is-empty');
+      els.summaryGrid.innerHTML = tiles.join('');
+    }
+  }
+
+  function cardHTML(r) {
+    var isDone = !!r.checked;
+    var busy = !!state.busy[r.rowNum];
+    var name = r.name ? r.name : '이름 없음';
+    var timeText = r.timestamp ? (formatTimestamp(r.timestamp) + ' 신청') : '신청 시각 없음';
+    var items = r.items || [];
+    var rowAttr = escapeHtml(r.rowNum);
+
+    var h = [];
+    h.push('<article class="card ' + (isDone ? 'card-done' : 'card-pending') + '" data-row="' + rowAttr + '">');
+
+    /* 이름 · 부서 · 상태 배지 */
+    h.push('<div class="card-top">');
+    h.push('<div class="who"><span class="name">' + escapeHtml(name) + '</span>' +
+      (r.dept ? '<span class="dept">' + escapeHtml(r.dept) + '</span>' : '') + '</div>');
+    if (isDone) {
+      h.push('<span class="badge badge-ok"><i class="dot"></i>확인됨</span>');
+    } else {
+      h.push('<span class="badge badge-wait"><i class="dot"></i>대기</span>');
+    }
+    h.push('</div>');
+
+    /* 신청 시각 */
+    h.push('<div class="time">' + escapeHtml(timeText) + '</div>');
+
+    if (!isDone) h.push('<div class="divider"></div>');
+
+    /* 요청 품목 칩 (빈 품목은 서버에서 이미 제외됨) */
+    if (items.length) {
+      if (!isDone) {
+        h.push('<div class="items-label">요청 품목 (' + items.length + '종)</div>');
+      }
+      h.push('<div class="chips">');
+      if (isDone && items.length >= 3) {
+        var parts = [];
+        for (var p = 0; p < items.length; p++) {
+          parts.push(escapeHtml(items[p].label + ' ' + items[p].qty));
+        }
+        h.push('<span class="chip chip-strip">' + parts.join(' · ') + '</span>');
+      } else {
+        var chipClass = isDone ? 'chip chip-white' : 'chip chip-blue';
+        for (var i = 0; i < items.length; i++) {
+          h.push('<span class="' + chipClass + '">' + escapeHtml(items[i].label + ' ' + items[i].qty) + '</span>');
+        }
+      }
+      h.push('</div>');
+    } else if (!r.other) {
+      h.push('<div class="items-none">선택한 품목 없음</div>');
+    }
+
+    /* 그 외 요청은 연노랑 박스로 따로 강조 */
+    if (r.other) {
+      h.push('<div class="other-box"><span class="other-label">그 외 요청</span>' + escapeHtml(r.other) + '</div>');
+    }
+
+    /* 하단 동작 버튼 */
+    if (isDone) {
+      h.push('<div class="done-foot">');
+      h.push('<span class="sync-note">시트 M열 = TRUE 반영</span>');
+      h.push('<button type="button" class="btn-undo" data-action="uncheck" data-row="' + rowAttr + '"' +
+        (busy ? ' disabled' : '') +
+        ' aria-label="' + escapeHtml(name + ' 님 확인 되돌리기') + '">' +
+        (busy ? '처리 중…' : '되돌리기') + '</button>');
+      h.push('</div>');
+    } else {
+      h.push('<button type="button" class="btn-confirm" data-action="check" data-row="' + rowAttr + '"' +
+        (busy ? ' disabled' : '') +
+        ' aria-label="' + escapeHtml(name + ' 님 확인 완료 처리') + '">' +
+        (busy ? '처리 중…' : '확인 완료 처리') + '</button>');
+    }
+
+    h.push('</article>');
+    return h.join('');
+  }
+
+  function resetButtonHTML() {
+    return '<button type="button" class="btn-ghost" data-action="reset-filters">전체 월·부서 보기</button>';
+  }
+
+  function emptyHTML(kind, aCount) {
+    if (kind === 'preview') {
+      return '<div class="empty">' +
+        '<div class="empty-badge" aria-hidden="true">!</div>' +
+        '<div class="empty-title">미리보기 화면입니다</div>' +
+        '<p class="empty-desc">구글 시트의 <b>Apps Script 웹앱</b> 주소로 열면 시트 데이터를 바로 불러옵니다.<br>지금은 데이터를 표시하지 않습니다.</p>' +
+        '</div>';
+    }
+
+    if (kind === 'pending') {
+      var pendingDesc = (aCount === 0)
+        ? '선택한 월·부서에 들어온 신청이 없습니다. 필터를 바꿔 보세요.'
+        : '들어온 비품 요청을 모두 확인 완료했습니다.';
+      return '<div class="empty">' +
+        '<div class="empty-badge" aria-hidden="true">✓</div>' +
+        '<div class="empty-title">미확인 요청이 없습니다</div>' +
+        '<p class="empty-desc">' + pendingDesc + '</p>' +
+        '<button type="button" class="btn-ghost" data-action="go-done">완료 내역 보기</button>' +
+        '</div>';
+    }
+
+    if (kind === 'done') {
+      var doneDesc = (aCount === 0)
+        ? '선택한 월·부서에 신청이 없습니다. 필터를 바꿔 보세요.'
+        : '아직 확인 완료 처리한 요청이 없습니다. 미확인 탭에서 확인해 보세요.';
+      return '<div class="empty">' +
+        '<div class="empty-badge" aria-hidden="true">✓</div>' +
+        '<div class="empty-title">완료 내역이 없습니다</div>' +
+        '<p class="empty-desc">' + doneDesc + '</p>' +
+        ((state.month !== 'ALL' || state.dept !== 'ALL') ? resetButtonHTML() : '') +
+        '</div>';
+    }
+
+    return '<div class="empty">' +
+      '<div class="empty-badge" aria-hidden="true">?</div>' +
+      '<div class="empty-title">표시할 신청이 없습니다</div>' +
+      '<p class="empty-desc">선택한 월·부서에 신청이 없습니다. 필터를 바꿔 보세요.</p>' +
+      ((state.month !== 'ALL' || state.dept !== 'ALL') ? resetButtonHTML() : '') +
+      '</div>';
+  }
+
+  function errorHTML(message) {
+    return '<div class="empty">' +
+      '<div class="empty-badge" aria-hidden="true">!</div>' +
+      '<div class="empty-title">불러오지 못했습니다</div>' +
+      '<p class="empty-desc">' + escapeHtml(message || '잠시 후 다시 시도해 주세요.') + '</p>' +
+      '<button type="button" class="btn-ghost" data-action="retry">다시 불러오기</button>' +
+      '</div>';
+  }
+
+  /* ── 확인 체크: 즉시 반영 + 실패 시 자동 롤백 ── */
+
+  function setChecked(rowNum, nextChecked) {
+    if (!state.apiReady) return;
+    if (state.busy[rowNum]) return;
+
+    var item = findRequest(rowNum);
+    if (!item) return;
+
+    var prevChecked = !!item.checked;
+    var next = !!nextChecked;
+    if (prevChecked === next) return;
+
+    /* 1) 화면 먼저 반영 (Optimistic UI) */
+    state.busy[rowNum] = true;
+    item.checked = next;
+    render();
+
+    /* 2) 시트 M열에 기록 요청 */
+    apiPost({ action: 'setChecked', rowNum: rowNum, checked: next })
+      .then(function (res) {
+        delete state.busy[rowNum];
+        var cur = findRequest(rowNum);
+
+        if (!res || res.ok !== true) {
+          if (cur) cur.checked = prevChecked; /* 실패 → 롤백 */
+          render();
+          showToast('저장하지 못했습니다. ' + ((res && res.error) ? res.error : '잠시 후 다시 시도해 주세요.'), 'error');
+          return;
+        }
+
+        if (cur) cur.checked = !!res.checked;
+        render();
+        var who = (cur && cur.name) ? cur.name : '신청';
+        showToast(
+          who + ' 님 ' + (res.checked ? '확인 완료 · 시트 M열 = TRUE' : '확인 해제 · 시트 M열 = FALSE'),
+          res.checked ? 'success' : 'default'
+        );
+      })
+      .catch(function (err) {
+        delete state.busy[rowNum];
+        var cur = findRequest(rowNum);
+        if (cur) cur.checked = prevChecked; /* 실패 → 롤백 */
+        render();
+        var msg = (err && err.message) ? err.message : '네트워크 오류';
+        showToast('저장 실패: ' + msg + ' — 원래 상태로 되돌렸습니다.', 'error');
+      });
+  }
+
+  /* ── 이벤트 연결 ──────────────────────── */
+
+  function bindEvents() {
+    els.tabs.addEventListener('click', function (e) {
+      var btn = closestData(e.target, 'data-tab');
+      if (!btn) return;
+      state.tab = btn.getAttribute('data-tab');
+      render();
+    });
+
+    els.monthFilter.addEventListener('change', function () {
+      state.month = els.monthFilter.value || 'ALL';
+      render();
+    });
+
+    els.deptFilter.addEventListener('change', function () {
+      state.dept = els.deptFilter.value || 'ALL';
+      render();
+    });
+
+    els.refreshBtn.addEventListener('click', function () {
+      loadRequests('manual');
+    });
+
+    els.list.addEventListener('click', function (e) {
+      var btn = closestData(e.target, 'data-action');
+      if (!btn) return;
+      var action = btn.getAttribute('data-action');
+
+      if (action === 'check' || action === 'uncheck') {
+        var rowNum = parseInt(btn.getAttribute('data-row'), 10);
+        if (!rowNum || rowNum < 2) return;
+        setChecked(rowNum, action === 'check');
+      } else if (action === 'go-done') {
+        state.tab = 'done';
+        render();
+        try { window.scrollTo(0, 0); } catch (err) { /* 무시 */ }
+      } else if (action === 'reset-filters') {
+        state.month = 'ALL';
+        state.dept = 'ALL';
+        els.monthFilter.value = 'ALL';
+        els.deptFilter.value = 'ALL';
+        render();
+      } else if (action === 'retry') {
+        loadRequests('initial');
+      }
+    });
+
+    /* 휴대폰에서 앱으로 다시 돌아오면 조용히 최신 내용 반영 */
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && state.apiReady && state.loaded && !state.loading &&
+          !anyBusy() && Date.now() - state.lastLoadedAt > 15000) {
+        loadRequests('silent');
+      }
+    });
+  }
+
+  function cacheEls() {
+    els.app = byId('app');
+    els.liveBadge = byId('liveBadge');
+    els.localNotice = byId('localNotice');
+    els.badgePending = byId('badgePending');
+    els.badgeDoneMonth = byId('badgeDoneMonth');
+    els.badgeDone = byId('badgeDone');
+    els.refreshBtn = byId('refreshBtn');
+    els.tabs = document.querySelector('.tabs');
+    els.tabPending = byId('tabPending');
+    els.tabDone = byId('tabDone');
+    els.tabAll = byId('tabAll');
+    els.monthFilter = byId('monthFilter');
+    els.deptFilter = byId('deptFilter');
+    els.summaryCard = byId('summaryCard');
+    els.summaryTitle = byId('summaryTitle');
+    els.summaryGrid = byId('summaryGrid');
+    els.list = byId('list');
+    els.toast = byId('toast');
+  }
+
+  /* ── 서비스 워커 등록 (PWA 설치용) ──────── */
+  function registerServiceWorker() {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    if (!/^https?:/.test(location.protocol)) return;
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+
+  function init() {
+    cacheEls();
+    state.apiReady = !!apiReady();
+    bindEvents();
+    registerServiceWorker();
+
+    if (!state.apiReady) {
+      /* API 주소가 없을 때 — 오류 없이 안내만 표시 */
+      render();
+      return;
+    }
+
+    render();              /* 로딩 표시 */
+    loadRequests('initial');
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
